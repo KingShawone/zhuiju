@@ -1,0 +1,44 @@
+name: Build unsigned IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install
+      - name: Add iOS platform
+        run: npx cap add ios
+      - name: Sync web assets
+        run: npx cap sync ios
+      - name: Allow cleartext HTTP (ATS)
+        run: |
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" ios/App/App/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" ios/App/App/Info.plist
+      - name: Build unsigned
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -sdk iphoneos -configuration Release -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Verify ATS in built app
+        run: |
+          /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity:NSAllowsArbitraryLoads" ios/App/build/Build/Products/Release-iphoneos/App.app/Info.plist
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r zhuiju-unsigned.ipa Payload
+      - name: Verify IPA is unsigned
+        run: |
+          unzip -l zhuiju-unsigned.ipa | grep -q _CodeSignature && (echo "ERROR: IPA contains _CodeSignature" && exit 1) || echo "OK: IPA has no _CodeSignature (unsigned)"
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhuiju-unsigned-ipa
+          path: zhuiju-unsigned.ipa
