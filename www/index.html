@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>追剧</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1115; color: #e8eaf0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; }
+  header { padding: calc(14px + env(safe-area-inset-top)) 16px 10px; background: linear-gradient(135deg, #1b1f2e, #141824); border-bottom: 1px solid #262b3a; position: sticky; top: 0; z-index: 10; }
+  .ht { display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 22px; letter-spacing: 2px; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #2a3040; color: #aab2c5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
+  .pill.ok { background: #14532d; color: #86efac; }
+  .pill.bad { background: #7f1d1d; color: #fca5a5; }
+  header p { font-size: 12px; color: #8b93a7; margin-top: 6px; }
+  nav { display: flex; gap: 8px; padding: 12px 16px 0; }
+  nav button { flex: 1; padding: 10px 4px; border: 1px solid #2a3040; background: #171b26; color: #aab2c5; border-radius: 10px; font-size: 15px; position: relative; }
+  nav button.on { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  .badge { position: absolute; top: -6px; right: 6px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #ef4444; color: #fff; font-size: 11px; padding: 0 5px; text-align: center; }
+  main { padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
+  .siterow { display: flex; gap: 8px; margin-bottom: 12px; }
+  .siterow select { flex: 1; padding: 11px 10px; border-radius: 10px; border: 1px solid #2a3040; background: #171b26; color: #fff; font-size: 15px; }
+  .mini { font-size: 13px; color: #e8eaf0; background: #20242f; border: 1px solid #2a3040; border-radius: 9px; padding: 8px 12px; white-space: nowrap; }
+  .mini.blue { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  .mini.red { background: #7f1d1d; border-color: #7f1d1d; color: #fff; }
+  .mini:disabled { opacity: .5; }
+  .ctabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .ctabs::-webkit-scrollbar { display: none; }
+  .ctabs button { flex: none; padding: 8px 14px; border-radius: 20px; border: 1px solid #2a3040; background: #171b26; color: #aab2c5; font-size: 14px; }
+  .ctabs button.on { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  .secttl { font-size: 15px; margin: 14px 0 8px; color: #cfd6e4; }
+  .hscroll { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .hscroll::-webkit-scrollbar { display: none; }
+  .hscroll .cell { flex: none; width: 104px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .cell { cursor: pointer; }
+  .cell .pic { width: 100%; aspect-ratio: 3/4; border-radius: 10px; background: #262b3a; object-fit: cover; display: block; }
+  .cell .nm { font-size: 13px; margin-top: 6px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .cell .rm { font-size: 11px; color: #8b93a7; margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .hint { font-size: 13px; color: #8b93a7; line-height: 1.8; padding: 8px 2px; }
+  .hint b { color: #cfd6e4; }
+  .err { background: #2a1518; border: 1px solid #7f1d1d; color: #fca5a5; border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.7; margin: 10px 0; }
+  .err button { margin-top: 10px; }
+  .more { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3040; background: #171b26; color: #e8eaf0; font-size: 15px; margin-top: 12px; }
+  .searchbox { display: flex; gap: 8px; margin-bottom: 12px; }
+  .searchbox input { flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid #2a3040; background: #171b26; color: #fff; font-size: 15px; }
+  .searchbox button { padding: 0 18px; border-radius: 10px; border: 0; background: #3b5bdb; color: #fff; font-size: 15px; }
+  .card { background: #171b26; border: 1px solid #262b3a; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+  .frow { display: flex; gap: 12px; }
+  .frow img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; background: #262b3a; flex: none; }
+  .frow .inf { flex: 1; min-width: 0; }
+  .frow h3 { font-size: 16px; margin-bottom: 4px; }
+  .frow p { font-size: 13px; color: #8b93a7; line-height: 1.6; }
+  .frow p b { color: #e8eaf0; }
+  .newtag { display: inline-block; font-size: 11px; background: #ef4444; color: #fff; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: 1px; }
+  .frow .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .bar { height: 6px; background: #262b3a; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #3b5bdb; border-radius: 3px; }
+  .field label { display: block; font-size: 13px; color: #8b93a7; margin: 14px 0 6px; }
+  .field input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #2a3040; background: #171b26; color: #fff; font-size: 15px; }
+  .bigbtn { width: 100%; padding: 13px; border-radius: 10px; border: 0; background: #3b5bdb; color: #fff; font-size: 16px; margin-top: 12px; }
+  .steps { font-size: 14px; color: #aab2c5; line-height: 2; padding: 8px 2px; }
+  .steps b { color: #e8eaf0; }
+  .steps code { background: #262b3a; padding: 2px 6px; border-radius: 6px; font-size: 13px; color: #7aa2ff; }
+  .backbtn { font-size: 15px; color: #7aa2ff; background: none; border: 0; padding: 4px 0 12px; }
+  .dtop { display: flex; gap: 14px; }
+  .dtop img { width: 110px; height: 147px; object-fit: cover; border-radius: 10px; background: #262b3a; flex: none; }
+  .dtop h2 { font-size: 19px; line-height: 1.4; margin-bottom: 6px; }
+  .dtop p { font-size: 13px; color: #8b93a7; line-height: 1.7; }
+  .dtop p b { color: #cfd6e4; }
+  .dcontent { font-size: 14px; color: #aab2c5; line-height: 1.8; margin-top: 12px; }
+  .gtabs { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0 10px; padding-bottom: 4px; }
+  .gtabs::-webkit-scrollbar { display: none; }
+  .gtabs button { flex: none; padding: 8px 14px; border-radius: 20px; border: 1px solid #2a3040; background: #171b26; color: #aab2c5; font-size: 14px; }
+  .gtabs button.on { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  .eps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .eps button { padding: 10px 4px; border-radius: 9px; border: 1px solid #2a3040; background: #20242f; color: #e8eaf0; font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .eps button.watched { border-color: #3b5bdb; color: #7aa2ff; }
+  .eps button.cur { background: #3b5bdb; border-color: #3b5bdb; color: #fff; }
+  .followbtn { width: 100%; padding: 13px; border-radius: 10px; border: 0; background: #3b5bdb; color: #fff; font-size: 16px; margin-top: 16px; }
+  .followbtn.off { background: #20242f; border: 1px solid #2a3040; color: #aab2c5; }
+  video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; }
+  .pmeta { font-size: 14px; color: #aab2c5; line-height: 1.8; margin-top: 10px; }
+  .pmeta b { color: #e8eaf0; }
+  .rowline { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="ht"><h1>追剧</h1><span id="srvPill" class="pill">未设置服务</span></div>
+  <p id="srvLine">先在「设置」里填入电脑上的服务地址</p>
+</header>
+<nav>
+  <button id="tabHome" class="on" onclick="showTab('home')">首页</button>
+  <button id="tabSearch" onclick="showTab('search')">搜索</button>
+  <button id="tabFollow" onclick="showTab('follow')">追剧<span id="followBadge" class="badge" style="display:none"></span></button>
+  <button id="tabSettings" onclick="showTab('settings')">设置</button>
+</nav>
+<main>
+  <section id="view-home">
+    <div class="siterow">
+      <select id="siteSel" onchange="onSiteChange()"></select>
+      <button class="mini" onclick="reloadHome()">刷新</button>
+    </div>
+    <div id="classTabs" class="ctabs"></div>
+    <div id="homeVodWrap"></div>
+    <div id="catGrid" class="grid"></div>
+    <div id="catMsg"></div>
+    <button id="moreBtn" class="more" style="display:none" onclick="loadMore()">加载更多</button>
+  </section>
+  <section id="view-search" style="display:none">
+    <div class="searchbox">
+      <input id="q" type="search" placeholder="搜剧名，如：狂飙" onkeydown="if(event.key==='Enter')doSearch()">
+      <button onclick="doSearch()">搜索</button>
+    </div>
+    <div id="searchMeta" class="hint">在当前源里搜索，换源请到首页切换。</div>
+    <div id="searchGrid" class="grid"></div>
+  </section>
+  <section id="view-follow" style="display:none">
+    <div class="rowline">
+      <button class="mini blue" id="checkAllBtn" onclick="checkAllUpdates()">全部检查更新</button>
+      <span id="checkAllMsg" class="hint"></span>
+    </div>
+    <div id="continueWrap"></div>
+    <div id="followList"></div>
+  </section>
+  <section id="view-settings" style="display:none">
+    <div class="field">
+      <label>服务地址（电脑上跑的爬虫服务）</label>
+      <input id="srvInput" type="url" placeholder="如：http://192.168.1.5:9988" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <button class="bigbtn" onclick="saveServer()">保存并测试连接</button>
+    <div id="srvStatus"></div>
+    <div class="steps">
+      <b>电脑上这样开服务：</b><br>
+      1. 装 Node.js LTS（官网 nodejs.org）<br>
+      2. 下载接口文件 <code>index.js</code><br>
+      3. 在那个文件夹里运行 <code>node index.js</code><br>
+      4. Windows 防火墙放行 9988 端口<br>
+      5. 手机和电脑连同一个 Wi-Fi<br>
+      6. 在上面填 <code>http://电脑IP:9988</code>（用 ipconfig 查 IP）
+    </div>
+    <div class="field">
+      <label>数据管理</label>
+      <button class="mini red" onclick="clearAll()">清除追剧列表和播放记录</button>
+    </div>
+    <p class="hint">追剧 v1 · 未签名版 · 服务跑在你自己的电脑上，数据只存在本机。</p>
+  </section>
+  <section id="view-detail" style="display:none"></section>
+  <section id="view-player" style="display:none"></section>
+</main>
+<script src="app.js"></script>
+<script src="detail.js"></script>
+<script src="follow.js"></script>
+</body>
+</html>
