@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/core":"^7.4.0","@capacitor/ios":"^7.4.0"},"description":"追剧 - 基于自家 CatVod 爬虫服务（电脑上跑，9988 端口）的追剧 App（Capacitor 壳，内嵌 www/ 单页应用）","devDependencies":{"@capacitor/cli":"^7.4.0"},"name":"zhuiju","private":true,"scripts":{"sync":"npx cap sync ios"},"version":"1.0.0"}
